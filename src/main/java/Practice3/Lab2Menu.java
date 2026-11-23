@@ -4,13 +4,15 @@ import java.util.Scanner;
 
 public class Lab2Menu {
 
-    static final double C = 299_792_458;
+    // скидка дается, если сумма заказа не меньше порога
+    static final double DISCOUNT_LIMIT = 5000;
+    static final double DISCOUNT_PERCENT = 10;
 
     // Вывод главного меню
     static void printMenu() {
         System.out.println();
         System.out.println("Главное меню");
-        System.out.println("1 - выполнить расчет");
+        System.out.println("1 - рассчитать стоимость заказа");
         System.out.println("2 - информация о программе");
         System.out.println("3 - информация о разработчике");
         System.out.println("0 - выход");
@@ -36,14 +38,17 @@ public class Lab2Menu {
         }
     }
 
-    // Проверка параметров: params[0] - масса, params[1] - скорость света
+    // Проверка параметров: params[0] - цена товара, params[1] - количество
     static boolean check(double[] params) {
-        return params[0] >= 0 && !Double.isNaN(params[0]) && !Double.isInfinite(params[0]);
+        if (params[0] <= 0 || Double.isNaN(params[0]) || Double.isInfinite(params[0])) {
+            return false;
+        }
+        return params[1] >= 1 && params[1] == Math.floor(params[1]) && !Double.isInfinite(params[1]);
     }
 
-    // Ввод параметров, возвращает массив {m, c} или null при вводе "выход"
-    static double[] readParams(Scanner scanner) {
-        System.out.print("Введите m (кг) или \"выход\" для возврата в меню: ");
+    // Ввод одного числа, возвращает null при вводе "выход"
+    static Double readNumber(Scanner scanner, String prompt) {
+        System.out.print(prompt);
         while (true) {
             if (!scanner.hasNextLine()) {
                 return null;
@@ -53,29 +58,52 @@ public class Lab2Menu {
                 return null;
             }
             try {
-                double[] params = {Double.parseDouble(line), C};
-                if (check(params)) {
-                    return params;
-                }
-                System.out.print("Масса должна быть неотрицательным числом, повторите ввод: ");
+                return Double.parseDouble(line);
             } catch (NumberFormatException ex) {
                 System.out.print("Введено не число, повторите ввод: ");
             }
         }
     }
 
-    // Расчет энергии по формуле E = m * c^2, результат в массиве из одного элемента
+    // Ввод параметров, возвращает массив {цена, количество} или null при вводе "выход"
+    static double[] readParams(Scanner scanner) {
+        while (true) {
+            Double price = readNumber(scanner, "Введите цену товара (руб.) или \"выход\" для возврата в меню: ");
+            if (price == null) {
+                return null;
+            }
+            Double count = readNumber(scanner, "Введите количество (шт.): ");
+            if (count == null) {
+                return null;
+            }
+            double[] params = {price, count};
+            if (check(params)) {
+                return params;
+            }
+            System.out.println("Цена должна быть больше нуля, количество - целым числом от 1.");
+        }
+    }
+
+    // Расчет заказа: результат {сумма без скидки, скидка, итого}
     static double[] calculate(double[] params) {
-        double energy = params[0] * params[1] * params[1];
-        return new double[]{energy};
+        double sum = params[0] * params[1];
+        double discount = 0;
+        if (sum >= DISCOUNT_LIMIT) {
+            discount = sum * DISCOUNT_PERCENT / 100;
+        }
+        return new double[]{sum, discount, sum - discount};
     }
 
     static void printResult(double[] result) {
-        System.out.printf("E = %.2f Дж%n", result[0]);
+        System.out.printf("Сумма без скидки: %.2f руб.%n", result[0]);
+        System.out.printf("Скидка: %.2f руб.%n", result[1]);
+        System.out.printf("К оплате: %.2f руб.%n", result[2]);
     }
 
     static void printAbout() {
-        System.out.println("Программа вычисляет энергию покоя по формуле E = m * c^2.");
+        System.out.println("Программа считает стоимость заказа в интернет-магазине.");
+        System.out.println("Стоимость = цена * количество. При сумме от " + DISCOUNT_LIMIT
+                + " руб. дается скидка " + DISCOUNT_PERCENT + "%.");
     }
 
     static void printDeveloper() {

@@ -3,49 +3,53 @@ package Practice4;
 import java.util.Objects;
 
 /*
- * Взята программа Lab2Menu из ЛР3 (энергия покоя E = m * c^2).
- * Предметная область: энергия тела массы m.
- * Body - тело, считает энергию покоя E = m * c^2.
- * MovingBody - движущееся тело со скоростью v, кинетическая энергия E = m * v^2 / 2.
- * LiftedBody - тело на высоте h, потенциальная энергия E = m * g * h.
- * Масса в кг, скорость в м/с, высота в м, энергия в Дж.
+ * Взята программа Lab2Menu из ЛР3 (стоимость заказа в интернет-магазине).
+ * Предметная область: товары интернет-магазина.
+ * Product - обычный товар, стоимость = цена * количество.
+ * DiscountProduct - товар по акции, стоимость уменьшается на процент скидки.
+ * WeightProduct - весовой товар, цена указана за кг, стоимость = цена * вес.
+ * Цена в рублях, вес в кг.
  *
  * Инкапсуляция: поля private, доступ через геттеры, значения проверяются в конструкторе.
- * Наследование: MovingBody и LiftedBody наследуют от Body массу и общие методы.
- * Переопределение: в наследниках заново написаны getEnergy(), toString(), equals(), hashCode().
- * Полиморфизм: в массиве Body лежат разные объекты, и getEnergy() вызывается у каждого свой.
+ * Наследование: DiscountProduct и WeightProduct наследуют от Product название, цену и общие методы.
+ * Переопределение: в наследниках заново написаны getCost(), toString(), equals(), hashCode().
+ * Полиморфизм: в корзине (массив Product) лежат разные товары, и getCost() вызывается у каждого свой.
+ * Чтобы добавить новый вид товара, достаточно написать еще один наследник Product.
  */
 public class Task3 {
 
     public static void main(String[] args) {
-        Body body = new MovingBody(2, 15);
-        System.out.println("Переменная типа Body: " + body);
-        System.out.printf("E = %.2f Дж%n", body.getEnergy());
+        Product product = new DiscountProduct("Наушники", 3500, 2, 15);
+        System.out.println("Переменная типа Product: " + product);
+        System.out.printf("Стоимость = %.2f руб.%n", product.getCost());
         System.out.println();
 
-        Body[] bodies = {
-                new Body(0.5),
-                body,
-                new MovingBody(1200, 20),
-                new LiftedBody(10, 30)
+        Product[] cart = {
+                new Product("Клавиатура", 2490, 1),
+                product,
+                new Product("Кабель USB-C", 390, 3),
+                new WeightProduct("Кофе в зернах", 1800, 0.75)
         };
-        for (int i = 0; i < bodies.length; i++) {
-            System.out.println(bodies[i]);
-            System.out.printf("E = %.2f Дж%n", bodies[i].getEnergy());
+        double total = 0;
+        for (int i = 0; i < cart.length; i++) {
+            System.out.println(cart[i]);
+            System.out.printf("Стоимость = %.2f руб.%n", cart[i].getCost());
+            total += cart[i].getCost();
         }
+        System.out.printf("Итого по корзине = %.2f руб.%n", total);
         System.out.println();
 
-        Body m1 = new MovingBody(2, 15);
-        Body m2 = new MovingBody(2, 20);
-        Body l1 = new LiftedBody(2, 15);
-        System.out.println("body.equals(m1): " + body.equals(m1));
-        System.out.println("body.equals(m2): " + body.equals(m2));
-        System.out.println("body.equals(l1): " + body.equals(l1));
-        System.out.println("hashCode body = " + body.hashCode() + ", m1 = " + m1.hashCode());
+        Product d1 = new DiscountProduct("Наушники", 3500, 2, 15);
+        Product d2 = new DiscountProduct("Наушники", 3500, 2, 20);
+        Product p1 = new Product("Наушники", 3500, 2);
+        System.out.println("product.equals(d1): " + product.equals(d1));
+        System.out.println("product.equals(d2): " + product.equals(d2));
+        System.out.println("product.equals(p1): " + product.equals(p1));
+        System.out.println("hashCode product = " + product.hashCode() + ", d1 = " + d1.hashCode());
         System.out.println();
 
         try {
-            Body bad = new LiftedBody(5, -3);
+            Product bad = new DiscountProduct("Мышь", 900, 1, 120);
             System.out.println(bad);
         } catch (IllegalArgumentException e) {
             System.out.println("Ошибка: " + e.getMessage());
@@ -53,124 +57,140 @@ public class Task3 {
     }
 }
 
-class Body {
+class Product {
 
-    static final double C = 299_792_458;
+    private String name;
+    private double price;
+    private int count;
 
-    private double mass;
-
-    public Body(double mass) {
-        if (mass < 0 || Double.isNaN(mass) || Double.isInfinite(mass)) {
-            throw new IllegalArgumentException("Масса должна быть неотрицательным числом");
+    public Product(String name, double price, int count) {
+        if (name == null || name.isEmpty()) {
+            throw new IllegalArgumentException("Не указано название товара");
         }
-        this.mass = mass;
+        if (price <= 0 || Double.isNaN(price) || Double.isInfinite(price)) {
+            throw new IllegalArgumentException("Цена должна быть больше нуля");
+        }
+        if (count < 1) {
+            throw new IllegalArgumentException("Количество должно быть не меньше 1");
+        }
+        this.name = name;
+        this.price = price;
+        this.count = count;
     }
 
-    public double getMass() {
-        return mass;
+    public String getName() {
+        return name;
     }
 
-    // энергия покоя
-    public double getEnergy() {
-        return mass * C * C;
+    public double getPrice() {
+        return price;
+    }
+
+    public int getCount() {
+        return count;
+    }
+
+    public double getCost() {
+        return price * count;
     }
 
     @Override
     public String toString() {
-        return getClass().getSimpleName() + "{m=" + mass + "}";
+        return getClass().getSimpleName() + "{name=" + name + ", price=" + price + ", count=" + count + "}";
     }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        Body body = (Body) o;
-        return Double.compare(body.mass, mass) == 0;
+        Product product = (Product) o;
+        return Double.compare(product.price, price) == 0
+                && count == product.count
+                && name.equals(product.name);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mass);
+        return Objects.hash(name, price, count);
     }
 }
 
-class MovingBody extends Body {
+class DiscountProduct extends Product {
 
-    private double speed;
+    private double discount;
 
-    public MovingBody(double mass, double speed) {
-        super(mass);
-        // формула m * v^2 / 2 годится только для скоростей много меньше скорости света
-        if (speed < 0 || speed >= C) {
-            throw new IllegalArgumentException("Скорость должна быть от 0 до скорости света");
+    public DiscountProduct(String name, double price, int count, double discount) {
+        super(name, price, count);
+        if (discount < 0 || discount >= 100) {
+            throw new IllegalArgumentException("Скидка должна быть от 0 до 100%");
         }
-        this.speed = speed;
+        this.discount = discount;
     }
 
-    public double getSpeed() {
-        return speed;
+    public double getDiscount() {
+        return discount;
     }
 
     @Override
-    public double getEnergy() {
-        return getMass() * speed * speed / 2;
+    public double getCost() {
+        return super.getCost() * (100 - discount) / 100;
     }
 
     @Override
     public String toString() {
-        return "MovingBody{m=" + getMass() + ", v=" + speed + "}";
+        return "DiscountProduct{name=" + getName() + ", price=" + getPrice() + ", count=" + getCount()
+                + ", discount=" + discount + "%}";
     }
 
     @Override
     public boolean equals(Object o) {
         if (!super.equals(o)) return false;
-        MovingBody that = (MovingBody) o;
-        return Double.compare(that.speed, speed) == 0;
+        DiscountProduct that = (DiscountProduct) o;
+        return Double.compare(that.discount, discount) == 0;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(getMass(), speed);
+        return Objects.hash(super.hashCode(), discount);
     }
 }
 
-class LiftedBody extends Body {
+class WeightProduct extends Product {
 
-    static final double G = 9.81;
+    private double weight;
 
-    private double height;
-
-    public LiftedBody(double mass, double height) {
-        super(mass);
-        if (height < 0) {
-            throw new IllegalArgumentException("Высота не может быть отрицательной");
+    // количество у весового товара всегда 1, цена указана за кг
+    public WeightProduct(String name, double pricePerKg, double weight) {
+        super(name, pricePerKg, 1);
+        if (weight <= 0) {
+            throw new IllegalArgumentException("Вес должен быть больше нуля");
         }
-        this.height = height;
+        this.weight = weight;
     }
 
-    public double getHeight() {
-        return height;
+    public double getWeight() {
+        return weight;
     }
 
     @Override
-    public double getEnergy() {
-        return getMass() * G * height;
+    public double getCost() {
+        return getPrice() * weight;
     }
 
     @Override
     public String toString() {
-        return "LiftedBody{m=" + getMass() + ", h=" + height + "}";
+        return "WeightProduct{name=" + getName() + ", pricePerKg=" + getPrice() + ", weight=" + weight + "}";
     }
 
     @Override
     public boolean equals(Object o) {
         if (!super.equals(o)) return false;
-        LiftedBody that = (LiftedBody) o;
-        return Double.compare(that.height, height) == 0;
+        WeightProduct that = (WeightProduct) o;
+        return Double.compare(that.weight, weight) == 0;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(getMass(), height);
+        return Objects.hash(super.hashCode(), weight);
     }
 }
