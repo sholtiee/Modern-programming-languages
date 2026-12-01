@@ -37,7 +37,7 @@ public class Task1 {
     }
 }
 
-abstract class Product {
+abstract class Product implements Comparable<Product> {
 
     private String name;
     private double price;
@@ -66,6 +66,16 @@ abstract class Product {
 
     // параметры позиции, которых нет у других видов товара
     public abstract String getDetails();
+
+    // товары сравниваются по стоимости позиции, при равной стоимости - по названию
+    @Override
+    public int compareTo(Product other) {
+        int res = Double.compare(getCost(), other.getCost());
+        if (res == 0) {
+            res = name.compareTo(other.name);
+        }
+        return res;
+    }
 
     @Override
     public String toString() {
