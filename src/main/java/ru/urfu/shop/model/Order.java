@@ -1,5 +1,7 @@
 package ru.urfu.shop.model;
 
+import ru.urfu.shop.exception.OrderStateException;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -36,7 +38,12 @@ public class Order {
         return Collections.unmodifiableList(items);
     }
 
+    // оплаченный заказ уже собирается на складе, менять его состав нельзя
     public void add(Product p) {
+        if (paid) {
+            throw new OrderStateException(number, "уже оплачен, добавить товар \""
+                    + p.getName() + "\" нельзя");
+        }
         items.add(p);
     }
 
@@ -72,6 +79,9 @@ public class Order {
     // выбирается промокод, который дает наибольшую скидку для этой корзины.
     // при равной скидке остается промокод с большим процентом
     public void applyBestPromo(List<PromoCode> codes) {
+        if (paid) {
+            throw new OrderStateException(number, "уже оплачен, применить промокод нельзя");
+        }
         List<PromoCode> sorted = new ArrayList<>(codes);
         sorted.sort(Collections.reverseOrder());
         promo = null;
@@ -85,7 +95,18 @@ public class Order {
         }
     }
 
+    // заказ можно оплатить один раз и только если в нем есть товары
+    public void checkCanPay() {
+        if (paid) {
+            throw new OrderStateException(number, "уже оплачен, повторная оплата невозможна");
+        }
+        if (items.isEmpty()) {
+            throw new OrderStateException(number, "в заказе нет товаров, оплачивать нечего");
+        }
+    }
+
     public void markPaid() {
+        checkCanPay();
         paid = true;
     }
 }
