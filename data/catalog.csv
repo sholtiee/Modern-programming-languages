@@ -1,0 +1,9 @@
+type,name,category,price,discount
+piece,Клавиатура,ELECTRONICS,2490.0,
+piece,Мышь,ELECTRONICS,1290.0,
+discount,Наушники,ELECTRONICS,3500.0,15.0
+weight,Кофе в зернах,FOOD,1800.0,
+weight,Сыр,FOOD,950.0,
+discount,Термокружка,HOME,1100.0,30.0
+weight,Чай листовой,FOOD,2400.0,
+discount,Рюкзак,ACCESSORIES,4200.0,20.0
