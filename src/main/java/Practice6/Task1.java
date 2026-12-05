@@ -34,14 +34,14 @@ public class Task1 {
 
         System.out.println("Корзина:");
         for (Product p : cart) {
-            System.out.printf("%-15s %-12s %10.2f руб.%n", p.getName(), p.getCategory(), p.getCost());
+            System.out.printf("%-15s %-16s %10.2f руб.%n", p.getName(), p.getCategory().getTitle(), p.getCost());
         }
         System.out.println();
 
         // values() возвращает все значения перечисления в порядке объявления
         System.out.println("Сумма по категориям:");
         for (Category c : Category.values()) {
-            System.out.printf("%-12s %10.2f руб.%n", c, getCategoryTotal(cart, c));
+            System.out.printf("%-16s %10.2f руб.%n", c.getTitle(), getCategoryTotal(cart, c));
         }
         System.out.println();
 
@@ -59,10 +59,32 @@ public class Task1 {
 
 // категории товаров в магазине
 enum Category {
-    ELECTRONICS,
-    FOOD,
-    ACCESSORIES,
-    HOME
+    ELECTRONICS("Электроника"),
+    FOOD("Продукты"),
+    ACCESSORIES("Аксессуары"),
+    HOME("Товары для дома");
+
+    // название, которое видит покупатель на сайте
+    private final String title;
+
+    // конструктор enum всегда private, объекты создаются только в списке выше
+    Category(String title) {
+        this.title = title;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    // поиск категории по названию, которое ввел покупатель
+    public static Category fromTitle(String title) {
+        for (Category c : values()) {
+            if (c.title.equalsIgnoreCase(title)) {
+                return c;
+            }
+        }
+        throw new IllegalArgumentException("Нет категории " + title);
+    }
 }
 
 abstract class Product implements Comparable<Product> {
