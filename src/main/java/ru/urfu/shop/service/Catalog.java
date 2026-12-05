@@ -20,6 +20,16 @@ public class Catalog {
         samples.put(sample.getName().toLowerCase(), sample);
     }
 
+    public void remove(String name) {
+        if (samples.remove(name.toLowerCase()) == null) {
+            throw new NoSuchElementException("товара \"" + name + "\" нет в каталоге");
+        }
+    }
+
+    public int size() {
+        return samples.size();
+    }
+
     public List<Product> getAll() {
         return new ArrayList<>(samples.values());
     }
