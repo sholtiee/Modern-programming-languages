@@ -1,5 +1,7 @@
 package ru.urfu.shop.app;
 
+import ru.urfu.shop.exception.PaymentException;
+import ru.urfu.shop.model.BankCard;
 import ru.urfu.shop.model.Category;
 import ru.urfu.shop.model.DiscountProduct;
 import ru.urfu.shop.model.Order;
@@ -8,6 +10,7 @@ import ru.urfu.shop.model.Product;
 import ru.urfu.shop.model.PromoCode;
 import ru.urfu.shop.model.WeightProduct;
 import ru.urfu.shop.service.Catalog;
+import ru.urfu.shop.service.PaymentService;
 import ru.urfu.shop.service.ReceiptPrinter;
 
 import java.util.ArrayList;
@@ -16,14 +19,18 @@ import java.util.NoSuchElementException;
 
 /*
  * ЛР7: проект "интернет-магазин" из ЛР4-ЛР6 разложен по пакетам ru.urfu.shop:
- * model - товары, категории, промокоды, заказ;
- * service - каталог, правила возврата, печать чека;
+ * model - товары, категории, промокоды, заказ, банковская карта;
+ * service - каталог, правила возврата, печать чека, оплата;
+ * exception - собственные исключения магазина;
  * app - запуск программы.
  *
  * Стандартные исключения:
  * NoSuchElementException - покупатель ввел товар, которого нет в каталоге;
  * NumberFormatException - количество или вес введены не числом (например "0,75" с запятой);
  * IllegalArgumentException - число введено, но недопустимое (0 штук).
+ *
+ * Собственные исключения:
+ * PaymentException (проверяемое) - на карте не хватает денег, банк отклонил оплату.
  */
 public class ShopApp {
 
@@ -55,6 +62,23 @@ public class ShopApp {
         } catch (IllegalArgumentException e) {
             System.out.println("Ошибка: " + e.getMessage() + ", товар \"" + name + "\" не добавлен");
         }
+    }
+
+    // карты покупателя пробуются по очереди, пока оплата не пройдет
+    static boolean payOrder(Order order, List<BankCard> cards) {
+        for (BankCard card : cards) {
+            try {
+                PaymentService.pay(order, card);
+                System.out.printf("Заказ N %d оплачен картой %s, на карте осталось %.2f руб.%n",
+                        order.getNumber(), card.getShortNumber(), card.getBalance());
+                return true;
+            } catch (PaymentException e) {
+                System.out.println("Ошибка: " + e.getMessage());
+                System.out.printf("Не хватает %.2f руб., пробуем другую карту%n", e.getLack());
+            }
+        }
+        System.out.println("Заказ N " + order.getNumber() + " не оплачен: ни на одной карте не хватает денег");
+        return false;
     }
 
     public static void main(String[] args) {
@@ -93,5 +117,13 @@ public class ShopApp {
         codes.add(new PromoCode("WINTER25", Category.HOME, 25));
         order.applyBestPromo(codes);
         ReceiptPrinter.print(order);
+        System.out.println();
+
+        List<BankCard> cards = new ArrayList<>();
+        cards.add(new BankCard("2200123456781234", 5000));
+        cards.add(new BankCard("2200987654325678", 25000));
+
+        System.out.println("=== Оплата заказа N 1024 ===");
+        payOrder(order, cards);
     }
 }
