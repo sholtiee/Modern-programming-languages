@@ -11,12 +11,16 @@ import ru.urfu.shop.model.Product;
 import ru.urfu.shop.model.PromoCode;
 import ru.urfu.shop.model.WeightProduct;
 import ru.urfu.shop.service.Catalog;
+import ru.urfu.shop.service.CatalogStorage;
 import ru.urfu.shop.service.PaymentService;
 import ru.urfu.shop.service.ReceiptPrinter;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Scanner;
 
 /*
  * ЛР7: проект "интернет-магазин" из ЛР4-ЛР6 разложен по пакетам ru.urfu.shop:
@@ -34,9 +38,17 @@ import java.util.NoSuchElementException;
  * PaymentException (проверяемое) - на карте не хватает денег, банк отклонил оплату;
  * OrderStateException (непроверяемое) - действие, которое не допускает состояние заказа:
  * изменение или повторная оплата оплаченного заказа, оплата пустого заказа.
+ *
+ * ЛР8: проект собирается Maven, каталог хранится в файле data/catalog.csv
+ * (библиотека Apache Commons CSV). При запуске каталог читается из файла,
+ * после добавления или удаления товара файл перезаписывается.
+ * Если файла еще нет, создается каталог по умолчанию и сразу сохраняется.
  */
 public class ShopApp {
 
+    static final Path CATALOG_FILE = Path.of("data", "catalog.csv");
+
+    // каталог по умолчанию, нужен только при первом запуске
     static Catalog createCatalog() {
         Catalog catalog = new Catalog();
         catalog.add(new PieceProduct("Клавиатура", Category.ELECTRONICS, 2490, 1));
@@ -88,15 +100,126 @@ public class ShopApp {
         return false;
     }
 
-    public static void main(String[] args) {
+    static Catalog loadCatalog(CatalogStorage storage) {
+        if (storage.exists()) {
+            try {
+                Catalog catalog = storage.load();
+                System.out.println("Каталог загружен из " + storage.getFile() + ", товаров: " + catalog.size());
+                return catalog;
+            } catch (IOException | IllegalArgumentException e) {
+                System.out.println("Ошибка чтения " + storage.getFile() + ": " + e.getMessage());
+            }
+        }
+        System.out.println("Используется каталог по умолчанию");
         Catalog catalog = createCatalog();
+        saveCatalog(storage, catalog);
+        return catalog;
+    }
+
+    // вызывается после каждого изменения каталога
+    static void saveCatalog(CatalogStorage storage, Catalog catalog) {
+        try {
+            storage.save(catalog);
+            System.out.println("Каталог сохранен в " + storage.getFile());
+        } catch (IOException e) {
+            System.out.println("Ошибка: каталог не сохранен: " + e.getMessage());
+        }
+    }
+
+    static void printCatalog(Catalog catalog) {
         System.out.println("Каталог:");
         for (Product p : catalog.getAll()) {
             String unit = p instanceof WeightProduct ? "руб./кг" : "руб.";
-            System.out.printf("   %-15s %-16s %8.2f %s%n", p.getName(), p.getCategory().getTitle(), p.getPrice(), unit);
+            String discount = p instanceof DiscountProduct d ? "  скидка " + d.getDiscount() + "%" : "";
+            System.out.printf("   %-15s %-16s %8.2f %s%s%n", p.getName(), p.getCategory().getTitle(), p.getPrice(), unit, discount);
         }
-        System.out.println();
+    }
 
+    static void addProduct(Scanner in, Catalog catalog, CatalogStorage storage) {
+        System.out.print("Вид товара (1 - штучный, 2 - весовой, 3 - со скидкой): ");
+        String type = in.nextLine().trim();
+        System.out.print("Название: ");
+        String name = in.nextLine().trim();
+        System.out.print("Категория (");
+        for (Category c : Category.values()) {
+            System.out.print(c.getTitle() + "; ");
+        }
+        System.out.print("): ");
+        String category = in.nextLine().trim();
+        System.out.print("Цена (для весового - за кг): ");
+        String price = in.nextLine().trim();
+        try {
+            Product p;
+            if (type.equals("1")) {
+                p = new PieceProduct(name, Category.fromTitle(category), Double.parseDouble(price), 1);
+            } else if (type.equals("2")) {
+                p = new WeightProduct(name, Category.fromTitle(category), Double.parseDouble(price), 1);
+            } else if (type.equals("3")) {
+                System.out.print("Скидка, %: ");
+                double discount = Double.parseDouble(in.nextLine().trim());
+                p = new DiscountProduct(name, Category.fromTitle(category), Double.parseDouble(price), 1, discount);
+            } else {
+                System.out.println("Ошибка: нет вида товара " + type);
+                return;
+            }
+            catalog.add(p);
+            System.out.println("Товар \"" + p.getName() + "\" добавлен в каталог");
+            saveCatalog(storage, catalog);
+        } catch (NumberFormatException e) {
+            System.out.println("Ошибка: цена и скидка должны быть числом, товар не добавлен");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Ошибка: " + e.getMessage() + ", товар не добавлен");
+        }
+    }
+
+    static void removeProduct(Scanner in, Catalog catalog, CatalogStorage storage) {
+        System.out.print("Название товара: ");
+        String name = in.nextLine().trim();
+        try {
+            catalog.remove(name);
+            System.out.println("Товар \"" + name + "\" удален из каталога");
+            saveCatalog(storage, catalog);
+        } catch (NoSuchElementException e) {
+            System.out.println("Ошибка: " + e.getMessage());
+        }
+    }
+
+    public static void main(String[] args) {
+        CatalogStorage storage = new CatalogStorage(CATALOG_FILE);
+        Catalog catalog = loadCatalog(storage);
+        Scanner in = new Scanner(System.in);
+
+        while (true) {
+            System.out.println();
+            System.out.println("1 - показать каталог");
+            System.out.println("2 - добавить товар");
+            System.out.println("3 - удалить товар");
+            System.out.println("4 - тестовый заказ (сценарий из ЛР7)");
+            System.out.println("0 - выход");
+            System.out.print("> ");
+            String cmd = in.nextLine().trim();
+            if (cmd.equals("1")) {
+                printCatalog(catalog);
+            } else if (cmd.equals("2")) {
+                addProduct(in, catalog, storage);
+            } else if (cmd.equals("3")) {
+                removeProduct(in, catalog, storage);
+            } else if (cmd.equals("4")) {
+                try {
+                    demoOrder(catalog);
+                } catch (NoSuchElementException e) {
+                    // мышь могли удалить из каталога
+                    System.out.println("Ошибка: " + e.getMessage());
+                }
+            } else if (cmd.equals("0")) {
+                break;
+            } else {
+                System.out.println("Нет такого пункта");
+            }
+        }
+    }
+
+    static void demoOrder(Catalog catalog) {
         // что покупатель ввел в корзину: название и количество (для весовых товаров - вес в кг)
         String[][] requests = {
                 {"Клавиатура", "1"},
