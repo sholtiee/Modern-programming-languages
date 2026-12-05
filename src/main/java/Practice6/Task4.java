@@ -63,8 +63,10 @@ public class Task4 {
     }
 }
 
-// промокод на скидку для товаров одной категории
-record PromoCode(String code, Category category, int percent) {
+// промокод на скидку для товаров одной категории.
+// наследоваться от класса запись не может (она уже наследует java.lang.Record),
+// но интерфейсы реализовывать может
+record PromoCode(String code, Category category, int percent) implements Comparable<PromoCode> {
 
     // компактный конструктор: только проверки, поля присвоит компилятор
     PromoCode {
@@ -89,5 +91,15 @@ record PromoCode(String code, Category category, int percent) {
 
     PromoCode withPercent(int newPercent) {
         return new PromoCode(code, category, newPercent);
+    }
+
+    // промокоды сравниваются по проценту скидки, при равном проценте - по коду
+    @Override
+    public int compareTo(PromoCode other) {
+        int res = Integer.compare(percent, other.percent);
+        if (res == 0) {
+            res = code.compareTo(other.code);
+        }
+        return res;
     }
 }
