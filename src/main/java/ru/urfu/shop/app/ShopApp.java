@@ -1,5 +1,6 @@
 package ru.urfu.shop.app;
 
+import ru.urfu.shop.exception.OrderStateException;
 import ru.urfu.shop.exception.PaymentException;
 import ru.urfu.shop.model.BankCard;
 import ru.urfu.shop.model.Category;
@@ -77,6 +78,10 @@ public class ShopApp {
             } catch (PaymentException e) {
                 System.out.println("Ошибка: " + e.getMessage());
                 System.out.printf("Не хватает %.2f руб., пробуем другую карту%n", e.getLack());
+            } catch (OrderStateException e) {
+                // с другой картой будет то же самое, поэтому перебор прекращается
+                System.out.println("Ошибка: " + e.getMessage());
+                return false;
             }
         }
         System.out.println("Заказ N " + order.getNumber() + " не оплачен: ни на одной карте не хватает денег");
@@ -127,5 +132,28 @@ public class ShopApp {
 
         System.out.println("=== Оплата заказа N 1024 ===");
         payOrder(order, cards);
+        System.out.println();
+
+        System.out.println("=== Покупатель вспомнил про мышь после оплаты ===");
+        Product mouse = catalog.createItem("Мышь", "1");
+        try {
+            order.add(mouse);
+        } catch (OrderStateException e) {
+            System.out.println("Ошибка: " + e.getMessage());
+            // оплаченный заказ не меняется, для мыши оформляется новый
+            Order next = new Order(e.getOrderNumber() + 1);
+            next.add(mouse);
+            System.out.println("Мышь добавлена в новый заказ N " + next.getNumber());
+            ReceiptPrinter.print(next);
+            payOrder(next, cards);
+        }
+        System.out.println();
+
+        System.out.println("=== Повторное нажатие кнопки \"Оплатить\" ===");
+        payOrder(order, cards);
+        System.out.println();
+
+        System.out.println("=== Оплата пустого заказа ===");
+        payOrder(new Order(1026), cards);
     }
 }
